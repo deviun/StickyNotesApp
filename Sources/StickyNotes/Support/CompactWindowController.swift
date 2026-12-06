@@ -12,6 +12,49 @@ final class CompactWindowController: ObservableObject {
 
     private let dotSize: CGFloat = 46
 
+    static private(set) weak var shared: CompactWindowController?
+
+    init() {
+        Self.shared = self
+        NotificationCenter.default.addObserver(
+            self,
+            selector: #selector(appDidBecomeActive),
+            name: NSApplication.didBecomeActiveNotification,
+            object: nil
+        )
+    }
+
+    deinit {
+        NotificationCenter.default.removeObserver(self)
+    }
+
+    /// Возвращает `false`, если показывать главное окно не нужно: стикер свёрнут в точку.
+    static func handleReopen() -> Bool {
+        guard let shared, shared.isCompact else { return true }
+        shared.keepDotOnly()
+        return false
+    }
+
+    @objc private func appDidBecomeActive() {
+        guard isCompact else { return }
+        // SwiftUI может показать главное окно при активации; возвращаем только точку.
+        DispatchQueue.main.async { [weak self] in
+            self?.keepDotOnly()
+        }
+    }
+
+    private func keepDotOnly() {
+        guard isCompact, let mainWindow else { return }
+
+        mainWindow.orderOut(nil)
+
+        if let dotPanel {
+            dotPanel.level = mainWindow.level
+            dotPanel.collectionBehavior = mainWindow.collectionBehavior
+            dotPanel.orderFront(nil)
+        }
+    }
+
     func attach(mainWindow: NSWindow) {
         self.mainWindow = mainWindow
     }
