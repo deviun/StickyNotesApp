@@ -9,6 +9,7 @@ final class CompactWindowController: ObservableObject {
     private var dotPanel: NSPanel?
     private var dotStartOrigin: NSPoint?
     private var isCompact = false
+    private var autoRevealTimer: Timer?
 
     private let dotSize: CGFloat = 46
 
@@ -26,6 +27,7 @@ final class CompactWindowController: ObservableObject {
 
     deinit {
         NotificationCenter.default.removeObserver(self)
+        autoRevealTimer?.invalidate()
     }
 
     /// Возвращает `false`, если показывать главное окно не нужно: стикер свёрнут в точку.
@@ -81,7 +83,7 @@ final class CompactWindowController: ObservableObject {
         mainWindow.orderOut(nil)
     }
 
-    func expand() {
+    func expand(activate: Bool = true) {
         guard isCompact, let mainWindow else { return }
 
         isCompact = false
@@ -99,8 +101,12 @@ final class CompactWindowController: ObservableObject {
         dotPanel?.orderOut(nil)
         dotStartOrigin = nil
 
-        NSApp.activate(ignoringOtherApps: true)
-        mainWindow.makeKeyAndOrderFront(nil)
+        if activate {
+            NSApp.activate(ignoringOtherApps: true)
+            mainWindow.makeKeyAndOrderFront(nil)
+        } else {
+            mainWindow.orderFrontRegardless()
+        }
         Self.isDotVisible = false
     }
 
@@ -150,6 +156,47 @@ final class CompactWindowController: ObservableObject {
 
         panel.contentView = container
         return panel
+    }
+
+    /// Перезапускает таймер по текущим настройкам.
+    func restartAutoRevealTimer() {
+        autoRevealTimer?.invalidate()
+        autoRevealTimer = nil
+
+        guard AutoRevealSettings.isEnabled else { return }
+
+        let timer = Timer(
+            timeInterval: TimeInterval(AutoRevealSettings.minutes * 60),
+            repeats: true
+        ) { [weak self] _ in
+            self?.revealByTimer()
+        }
+        RunLoop.main.add(timer, forMode: .common)
+        autoRevealTimer = timer
+    }
+
+    private func revealByTimer() {
+        guard AutoRevealSettings.isEnabled else {
+            restartAutoRevealTimer()
+            return
+        }
+
+        if isCompact {
+            if NSApp.isHidden {
+                NSApp.unhideWithoutActivation()
+            }
+            // Показываем стикер, но не забираем фокус у текущего приложения.
+            expand(activate: false)
+            return
+        }
+
+        guard let mainWindow,
+              NSApp.isHidden || !NSApp.isActive else { return }
+
+        if NSApp.isHidden {
+            NSApp.unhideWithoutActivation()
+        }
+        mainWindow.orderFrontRegardless()
     }
 
     private func dotFrameAtCursor() -> NSRect {

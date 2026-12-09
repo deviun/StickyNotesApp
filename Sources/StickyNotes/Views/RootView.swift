@@ -4,8 +4,11 @@ struct RootView: View {
     @ObservedObject var store: NoteStore
 
     @AppStorage("sticky.alwaysOnTop") private var alwaysOnTop = true
+    @AppStorage(AutoRevealSettings.enabledKey) private var autoRevealEnabled = false
+    @AppStorage(AutoRevealSettings.minutesKey) private var autoRevealMinutes = AutoRevealSettings.defaultMinutes
     @StateObject private var compactController = CompactWindowController()
     @State private var isShowingList = false
+    @State private var isShowingSettings = false
     @FocusState private var editorFocused: Bool
 
     private var note: Note {
@@ -52,6 +55,7 @@ struct RootView: View {
                     SideRail(
                         store: store,
                         isShowingList: $isShowingList,
+                        isShowingSettings: $isShowingSettings,
                         isPinned: alwaysOnTop,
                         onAdd: createNote,
                         onMinimize: minimizeToDot,
@@ -75,7 +79,23 @@ struct RootView: View {
         .onChange(of: isShowingList) { _, isShowing in
             if isShowing {
                 editorFocused = false
+                isShowingSettings = false
             }
+        }
+        .onChange(of: isShowingSettings) { _, isShowing in
+            if isShowing {
+                editorFocused = false
+                isShowingList = false
+            }
+        }
+        .onAppear {
+            compactController.restartAutoRevealTimer()
+        }
+        .onChange(of: autoRevealEnabled) { _, _ in
+            compactController.restartAutoRevealTimer()
+        }
+        .onChange(of: autoRevealMinutes) { _, _ in
+            compactController.restartAutoRevealTimer()
         }
         .onReceive(NotificationCenter.default.publisher(for: .newStickyNote)) { _ in
             createNote()
@@ -122,6 +142,7 @@ struct RootView: View {
 
     private func minimizeToDot() {
         isShowingList = false
+        isShowingSettings = false
         editorFocused = false
         compactController.minimize()
     }

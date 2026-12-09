@@ -74,11 +74,11 @@ make clean
 /usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' Info.plist
 ```
 
-Перед релизом обновите версии:
+Перед релизом обновите версии вручную. `CFBundleShortVersionString` — версия релиза, `CFBundleVersion` — номер сборки. Номер сборки увеличивайте при каждой сборке.
 
 ```bash
-/usr/libexec/PlistBuddy -c 'Set :CFBundleShortVersionString 1.0' Info.plist
-/usr/libexec/PlistBuddy -c 'Set :CFBundleVersion 1' Info.plist
+/usr/libexec/PlistBuddy -c 'Set :CFBundleShortVersionString 1.1' Info.plist
+/usr/libexec/PlistBuddy -c 'Set :CFBundleVersion 2' Info.plist
 ```
 
 ## DMG
@@ -266,6 +266,16 @@ python3 scripts/make-icon.py
 ```
 
 Для скрипта нужны Python, Pillow и numpy.
+
+## Настройки
+
+Приложение хранит настройки в `UserDefaults`:
+
+- `sticky.alwaysOnTop` — режим «поверх всех окон», по умолчанию `true`.
+- `sticky.autoRevealEnabled` — напоминание по таймеру, по умолчанию `false`.
+- `sticky.autoRevealMinutes` — интервал в минутах, по умолчанию `30`, допустимо `1...720`.
+
+Таймер запускается при старте приложения и перезапускается при изменении настроек. Таймер не активирует приложение: окно показывается через `orderFrontRegardless()`, фокус остаётся в текущем приложении. Когда приложение уже активно, таймер не поднимает окно.
 
 ## Данные
 

@@ -3,6 +3,7 @@ import SwiftUI
 struct SideRail: View {
     @ObservedObject var store: NoteStore
     @Binding var isShowingList: Bool
+    @Binding var isShowingSettings: Bool
     let isPinned: Bool
     let onAdd: () -> Void
     let onMinimize: () -> Void
@@ -45,6 +46,15 @@ struct SideRail: View {
             )
 
             Spacer(minLength: 0)
+
+            RailButton(
+                systemName: "gearshape",
+                label: "Напоминание",
+                action: { isShowingSettings.toggle() }
+            )
+            .popover(isPresented: $isShowingSettings, arrowEdge: .trailing) {
+                AutoRevealSettingsView()
+            }
 
             RailButton(
                 systemName: isPinned ? "pin.fill" : "pin.slash",
